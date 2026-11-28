@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adventskalender für Michelle – Dezember 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: '#FAF7F2',
+            pine: '#1E3A2F',
+            terracotta: '#9E2A2B',
+            gold: '#C99A4E',
+            ink: '#23201E',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 3D-Kartenperspektive für das sanfte Aufklappen */
+    .perspective-card {
+      perspective: 1100px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .door-card.is-open .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Dezentes Wackeln bei gesperrten Türchen */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    .shake-locked {
+      animation: gentleShake 0.42s ease-in-out;
+    }
+
+    /* Sanfte Einblendung der Hinweis-Nachricht */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .banner-anim {
+      animation: fadeUp 0.25s ease-out forwards;
+    }
+
+    /* Warmes Papier-Design im Hintergrund */
+    body {
+      background-color: #FAF7F2;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(201, 154, 78, 0.13) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(158, 42, 43, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(30, 58, 47, 0.08) 0%, transparent 52%);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-ink font-sans antialiased selection:bg-gold/30 selection:text-ink">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Personalisierte Kopfzeile -->
+    <header class="mx-auto max-w-3xl text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-pine/15 bg-white/90 px-4 py-1.5 text-xs font-medium text-pine shadow-xs sm:text-sm">
+        <span>🕯️</span>
+        <span>Von Daniel · Dezember 2026</span>
+        <span>✨</span>
+      </div>
+
+      <h1 class="mt-4 font-serif text-3xl font-semibold tracking-tight text-pine sm:text-5xl">
+        Adventskalender für Michelle
+      </h1>
+
+      <p class="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-ink/85 sm:text-base">
+        Für dich, liebe Michelle – 24 kleine Auszeiten, Aufmerksamkeiten und Alltags-Joker von Daniel. Öffne jeden Tag ein Türchen und freu dich auf eine kleine Überraschung für zwischendurch!
+      </p>
+
+      <!-- Status- & Fortschrittsanzeige -->
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div class="inline-flex items-center gap-2.5 rounded-2xl border border-pine/15 bg-white/90 px-4 py-2 text-xs font-medium text-ink/85 shadow-xs sm:text-sm">
+          <span class="h-2.5 w-2.5 rounded-full bg-pine"></span>
+          <span id="today-label">Datum wird geprüft…</span>
+        </div>
+
+        <div class="inline-flex items-center gap-2.5 rounded-2xl border border-pine/15 bg-white/90 px-4 py-2 text-xs font-medium text-ink/85 shadow-xs sm:text-sm">
+          <span class="font-semibold text-terracotta" id="opened-progress">0 / 24</span>
+          <span>geöffnet</span>
+        </div>
+      </div>
+
+      <!-- Freundliche Hinweisbox für gesperrte Tage oder geöffnete Türchen -->
+      <div class="mt-4 flex min-h-[2.75rem] items-center justify-center">
+        <div
+          id="feedback-box"
+          class="hidden max-w-lg rounded-2xl border border-gold/40 bg-white/95 px-4 py-2.5 text-xs font-medium text-ink shadow-sm sm:text-sm"
+          role="status"
+          aria-live="polite"
+        ></div>
+      </div>
+    </header>
+
+    <!-- 24-Türchen-Raster -->
+    <main class="mt-6 sm:mt-8">
+      <div
+        id="calendar-grid"
+        class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6"
+        role="list"
+        aria-label="Adventskalender für Michelle – Dezember 2026"
+      >
+        <!-- Karten werden per JavaScript generiert -->
+      </div>
+    </main>
+
+    <!-- Persönliche Fußzeile -->
+    <footer class="mt-12 border-t border-pine/10 pt-6 text-center text-xs text-ink/65 sm:text-sm">
+      <p>Mit viel Liebe gemacht von Daniel · Dezember 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Eigener Speicher-Schlüssel für Michelle & Daniel (Dezember 2026)
+      const STORAGE_KEY = "adventskalender_michelle_daniel_2026_v1";
+      const TARGET_YEAR = 2026;
+      const TARGET_MONTH_INDEX = 11; // 11 = Dezember (0-basiert in JavaScript)
+
+      // Alle 24 Türchen mit abgestimmter Wochenend-Taktung für Dezember 2026
+      const ADVENT_DOORS = [
+        {
+          day: 1,
+          weekday: "Di, 1. Dez",
+          isWeekend: false,
+          emoji: "💆‍♀️",
+          title: "10-Minuten-Nacken- & Schultermassage",
+          description: "Einfach zwischendurch auf dem Sofa."
+        },
+        {
+          day: 2,
+          weekday: "Mi, 2. Dez",
+          isWeekend: false,
+          emoji: "☕",
+          title: "Kaffee- oder Tee-Bringdienst ans Bett oder an den Platz",
+          description: "Warm serviert, genau wann du es brauchst."
+        },
+        {
+          day: 3,
+          weekday: "Do, 3. Dez",
+          isWeekend: false,
+          emoji: "🫧",
+          title: "Abwasch- & Spülmaschinen-Joker",
+          description: "Heute übernehme ich das komplett."
+        },
+        {
+          day: 4,
+          weekday: "Fr, 4. Dez",
+          isWeekend: false,
+          emoji: "💛",
+          title: "3 Dinge, die ich an dir besonders mag",
+          description: "Ehrlich, herzlich und nur für dich."
+        },
+        {
+          day: 5,
+          weekday: "Sa, 5. Dez",
+          isWeekend: true,
+          emoji: "🥐",
+          title: "Frühstück ans Bett mit allem, was du magst",
+          description: "Ganz entspannt ins Wochenende starten."
+        },
+        {
+          day: 6,
+          weekday: "So, 6. Dez",
+          isWeekend: true,
+          emoji: "🧦",
+          title: "Fußmassage beim gemütlichen Serienabend",
+          description: "Füße hochlegen und entspannen."
+        },
+        {
+          day: 7,
+          weekday: "Mo, 7. Dez",
+          isWeekend: false,
+          emoji: "♨️",
+          title: "Vorgewärmte Wärmflasche abends ins Bett",
+          description: "Schon warm unter der Decke zum Einschlafen."
+        },
+        {
+          day: 8,
+          weekday: "Di, 8. Dez",
+          isWeekend: false,
+          emoji: "🍫",
+          title: "Kleine Süßigkeit oder Lieblings-Snack zwischendurch",
+          description: "Einfach unerwartet in die Hand gedrückt."
+        },
+        {
+          day: 9,
+          weekday: "Mi, 9. Dez",
+          isWeekend: false,
+          emoji: "♻️",
+          title: "Müll- & Pfand-Joker",
+          description: "Wird heute komplett erledigt."
+        },
+        {
+          day: 10,
+          weekday: "Do, 10. Dez",
+          isWeekend: false,
+          emoji: "🤲",
+          title: "Handmassage mit guter Handcreme",
+          description: "Eine kleine, entspannende Auszeit zwischendurch."
+        },
+        {
+          day: 11,
+          weekday: "Fr, 11. Dez",
+          isWeekend: false,
+          emoji: "🎵",
+          title: "Ein Song nach Wahl",
+          description: "Du bestimmst heute den Soundtrack."
+        },
+        {
+          day: 12,
+          weekday: "Sa, 12. Dez",
+          isWeekend: true,
+          emoji: "🥖",
+          title: "Kleines Abendessen oder Snack zusammen richten",
+          description: "Gemütlich was Kleines machen und zusammensitzen."
+        },
+        {
+          day: 13,
+          weekday: "So, 13. Dez",
+          isWeekend: true,
+          emoji: "🎧",
+          title: "Einen Podcast deiner Wahl zusammen hören",
+          description: "Gemütlich einkuscheln und zusammen anhören."
+        },
+        {
+          day: 14,
+          weekday: "Mo, 14. Dez",
+          isWeekend: false,
+          emoji: "🫖",
+          title: "Getränke-Nachschub-Service für den ganzen Abend",
+          description: "Wasser, Tee oder Lieblingsdrink direkt gebracht."
+        },
+        {
+          day: 15,
+          weekday: "Di, 15. Dez",
+          isWeekend: false,
+          emoji: "💌",
+          title: "Kleine Liebes- oder Dankesnachricht nur für dich",
+          description: "Ein paar liebe Zeilen von mir für dich."
+        },
+        {
+          day: 16,
+          weekday: "Mi, 16. Dez",
+          isWeekend: false,
+          emoji: "✨",
+          title: "5 Minuten Rücken kraulen auf dem Sofa",
+          description: "Einfach anlehnen und kurz abschalten."
+        },
+        {
+          day: 17,
+          weekday: "Do, 17. Dez",
+          isWeekend: false,
+          emoji: "🃏",
+          title: "„Ich übernehme heute eine Kleinigkeit“-Joker",
+          description: "Eine kleine lästige Aufgabe geht heute auf mich."
+        },
+        {
+          day: 18,
+          weekday: "Fr, 18. Dez",
+          isWeekend: false,
+          emoji: "🌿",
+          title: "Kleine Kopf- oder Schläfenmassage zum Abschalten",
+          description: "Sanft den Kopf nach der Woche frei bekommen."
+        },
+        {
+          day: 19,
+          weekday: "Sa, 19. Dez",
+          isWeekend: true,
+          emoji: "🥞",
+          title: "Gemütliches Frühstück ans Bett am Wochenende",
+          description: "Ausschlafen, liegen bleiben und genießen."
+        },
+        {
+          day: 20,
+          weekday: "So, 20. Dez",
+          isWeekend: true,
+          emoji: "🎲",
+          title: "Eine schnelle Runde Karten, Würfel oder Mini-Spiel",
+          description: "Ganz locker zusammen spielen."
+        },
+        {
+          day: 21,
+          weekday: "Mo, 21. Dez",
+          isWeekend: false,
+          emoji: "🏡",
+          title: "Kurzer Botengang zu Hause",
+          description: "Dein persönlicher Mini-Service für zwischendurch."
+        },
+        {
+          day: 22,
+          weekday: "Di, 22. Dez",
+          isWeekend: false,
+          emoji: "🥛",
+          title: "Warmes Getränk mit extra Schaum oder Zimt ans Sofa",
+          description: "Gemütlich einkuscheln und aufwärmen."
+        },
+        {
+          day: 23,
+          weekday: "Mi, 23. Dez",
+          isWeekend: false,
+          emoji: "🧸",
+          title: "5 Minuten zusammen durchatmen & kuscheln ohne Handy",
+          description: "Einfach kurz ankommen und Zeit miteinander haben."
+        },
+        {
+          day: 24,
+          weekday: "Do, 24. Dez",
+          isWeekend: false,
+          emoji: "🕯️",
+          title: "Wunsch-Kleinigkeit für heute",
+          description: "Ein kleiner Wunsch für zu Hause geht auf mich."
+        }
+      ];
+
+      // DOM-Elemente
+      const gridEl = document.getElementById("calendar-grid");
+      const todayLabelEl = document.getElementById("today-label");
+      const openedProgressEl = document.getElementById("opened-progress");
+      const feedbackBoxEl = document.getElementById("feedback-box");
+
+      let feedbackTimer = null;
+
+      /**
+       * Prüft, ob das Türchen für den angegebenen Dezember-Tag 2026 bereits freigeschaltet ist.
+       * Erlaubt ist jedes Datum >= 2026-12-[day] (lokale Tageszeit ab 00:00:00).
+       * @param {number} day
+       * @returns {boolean}
+       */
+      function isDoorUnlocked(day) {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const unlockDate = new Date(TARGET_YEAR, TARGET_MONTH_INDEX, day);
+        return todayStart.getTime() >= unlockDate.getTime();
+      }
+
+      /**
+       * Prüft, ob genau heute der angegebene Dezember-Tag 2026 ist.
+       * @param {number} day
+       * @returns {boolean}
+       */
+      function isTodayDoor(day) {
+        const now = new Date();
+        return (
+          now.getFullYear() === TARGET_YEAR &&
+          now.getMonth() === TARGET_MONTH_INDEX &&
+          now.getDate() === day
+        );
+      }
+
+      /**
+       * Lädt bereits geöffnete Türchen sicher aus dem localStorage
+       * und filtert zur Sicherheit alle Tage heraus, die laut aktuellem Datum noch gesperrt sind.
+       * @returns {Set<number>}
+       */
+      function loadOpenedDays() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return new Set();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return new Set();
+
+          const validOpened = parsed
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 1 && n <= 24 && isDoorUnlocked(n));
+
+          return new Set(validOpened);
+        } catch (err) {
+          console.warn("Gespeicherter Stand konnte nicht gelesen werden:", err);
+          return new Set();
+        }
+      }
+
+      /**
+       * Speichert die geöffneten Türchen dauerhaft im localStorage des Browsers.
+       * @param {Set<number>} openedSet
+       */
+      function saveOpenedDays(openedSet) {
+        try {
+          const list = Array.from(openedSet).sort((a, b) => a - b);
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn("Stand konnte nicht im Browser gespeichert werden:", err);
+        }
+      }
+
+      // Zustand der geöffneten Türchen initialisieren
+      const openedDays = loadOpenedDays();
+
+      /**
+       * Zeigt eine freundliche Nachricht oberhalb des Kalenders an.
+       * @param {string} message
+       * @param {"locked"|"unlocked"} type
+       */
+      function showFeedback(message, type) {
+        if (!feedbackBoxEl) return;
+
+        feedbackBoxEl.textContent = message;
+        feedbackBoxEl.classList.remove(
+          "hidden",
+          "banner-anim",
+          "border-terracotta/40",
+          "bg-terracotta/10",
+          "text-terracotta",
+          "border-pine/30",
+          "bg-white/95",
+          "text-pine"
+        );
+
+        if (type === "locked") {
+          feedbackBoxEl.classList.add("border-terracotta/40", "bg-terracotta/10", "text-terracotta");
+        } else {
+          feedbackBoxEl.classList.add("border-pine/30", "bg-white/95", "text-pine");
+        }
+
+        void feedbackBoxEl.offsetWidth;
+        feedbackBoxEl.classList.add("banner-anim");
+
+        if (feedbackTimer) {
+          clearTimeout(feedbackTimer);
+        }
+        feedbackTimer = setTimeout(() => {
+          feedbackBoxEl.classList.add("hidden");
+        }, 4200);
+      }
+
+      /**
+       * Aktualisiert die Datumsanzeige und den Fortschrittszähler im Header.
+       */
+      function updateHeaderStatus() {
+        if (openedProgressEl) {
+          openedProgressEl.textContent = `${openedDays.size} / ${ADVENT_DOORS.length}`;
+        }
+
+        if (!todayLabelEl) return;
+        const now = new Date();
+        const formattedDate = now.toLocaleDateString("de-DE", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        });
+
+        const unlockedCount = ADVENT_DOORS.filter((item) => isDoorUnlocked(item.day)).length;
+        if (unlockedCount === 0) {
+          todayLabelEl.textContent = `Heute: ${formattedDate} · Start am 1. Dez 2026`;
+        } else if (unlockedCount < 24) {
+          todayLabelEl.textContent = `Heute: ${formattedDate} · ${unlockedCount} Türchen freigeschaltet`;
+        } else {
+          todayLabelEl.textContent = `Heute: ${formattedDate} · Alle 24 Türchen freigeschaltet`;
+        }
+      }
+
+      /**
+       * Erstellt ein einzelnes Türchen-Element mit Datumsprüfung und 3D-Flip.
+       * @param {Object} item
+       * @returns {HTMLElement}
+       */
+      function createDoorElement(item) {
+        const unlocked = isDoorUnlocked(item.day);
+        const isToday = isTodayDoor(item.day);
+        const isOpen = unlocked && openedDays.has(item.day);
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "perspective-card min-h-[182px] sm:min-h-[196px]";
+        wrapper.setAttribute("role", "listitem");
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.day = String(item.day);
+        button.setAttribute("aria-expanded", String(isOpen));
+        button.setAttribute(
+          "aria-label",
+          !unlocked
+            ? `Türchen ${item.day} (${item.weekday}) – noch gesperrt bis zum ${item.day}. Dezember 2026`
+            : isOpen
+            ? `Türchen ${item.day} geöffnet: ${item.title}`
+            : `Türchen ${item.day} (${item.weekday}) öffnen`
+        );
+
+        button.className = [
+          "door-card group relative h-full w-full rounded-2xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper transition-transform",
+          unlocked ? "cursor-pointer active:scale-[0.98]" : "cursor-not-allowed",
+          isOpen ? "is-open" : ""
+        ].join(" ");
+
+        const inner = document.createElement("div");
+        inner.className = "card-inner";
+
+        // VORDERSEITE (Geschlossenes Türchen)
+        const front = document.createElement("div");
+        front.className = [
+          "card-face flex flex-col justify-between rounded-2xl border p-3.5 shadow-sm transition-all sm:p-4",
+          !unlocked
+            ? item.isWeekend
+              ? "border-terracotta/40 bg-terracotta/90 text-paper/95"
+              : "border-pine/30 bg-pine/95 text-paper/95"
+            : item.isWeekend
+            ? "border-terracotta/65 bg-terracotta text-paper group-hover:-translate-y-0.5 group-hover:shadow-md"
+            : "border-pine/45 bg-pine text-paper group-hover:-translate-y-0.5 group-hover:shadow-md",
+          isToday && !isOpen ? "ring-2 ring-gold ring-offset-2 ring-offset-paper" : ""
+        ].join(" ");
+
+        const frontTop = document.createElement("div");
+        frontTop.className = "flex items-center justify-between gap-1";
+
+        const dateTag = document.createElement("span");
+        dateTag.className = "text-[11px] font-medium text-paper/80";
+        dateTag.textContent = item.weekday;
+        frontTop.appendChild(dateTag);
+
+        const statusIcon = document.createElement("span");
+        statusIcon.className = "text-xs";
+        if (!unlocked) {
+          statusIcon.textContent = "🔒";
+          statusIcon.setAttribute("aria-hidden", "true");
+        } else if (isToday) {
+          statusIcon.className =
+            "rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold tracking-wide text-ink";
+          statusIcon.textContent = "Heute";
+        } else if (item.isWeekend) {
+          statusIcon.className =
+            "rounded-full bg-paper/20 px-2 py-0.5 text-[10px] font-semibold text-paper";
+          statusIcon.textContent = "WE";
+        }
+        frontTop.appendChild(statusIcon);
+
+        const frontCenter = document.createElement("div");
+        frontCenter.className = "my-auto text-center";
+
+        const numberEl = document.createElement("div");
+        numberEl.className = "font-serif text-3xl font-bold tracking-tight text-paper sm:text-4xl";
+        numberEl.textContent = String(item.day);
+        frontCenter.appendChild(numberEl);
+
+        const frontBottom = document.createElement("div");
+        frontBottom.className = "text-center text-[11px] font-medium";
+        if (!unlocked) {
+          frontBottom.classList.add("text-paper/70");
+          frontBottom.textContent = `Ab ${item.day}. Dez`;
+        } else {
+          frontBottom.classList.add("text-gold");
+          frontBottom.textContent = "Jetzt öffnen";
+        }
+
+        front.appendChild(frontTop);
+        front.appendChild(frontCenter);
+        front.appendChild(frontBottom);
+
+        // RÜCKSEITE (Inhalt – wird nur befüllt und gezeigt, wenn der Tag erreicht ist)
+        const back = document.createElement("div");
+        back.className = [
+          "card-face card-back flex flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-sm sm:p-4",
+          item.isWeekend
+            ? "border-terracotta/45 ring-1 ring-terracotta/15"
+            : "border-pine/20"
+        ].join(" ");
+
+        if (unlocked) {
+          const backTop = document.createElement("div");
+          backTop.className = "flex items-center justify-between gap-1 border-b border-ink/8 pb-2";
+
+          const backDayBadge = document.createElement("span");
+          backDayBadge.className = [
+            "inline-flex h-6 w-6 items-center justify-center rounded-lg font-serif text-xs font-bold text-paper",
+            item.isWeekend ? "bg-terracotta" : "bg-pine"
+          ].join(" ");
+          backDayBadge.textContent = String(item.day);
+
+          const backEmoji = document.createElement("span");
+          backEmoji.className = "text-base leading-none";
+          backEmoji.textContent = item.emoji;
+
+          backTop.appendChild(backDayBadge);
+          backTop.appendChild(backEmoji);
+
+          const backBody = document.createElement("div");
+          backBody.className = "my-auto py-1.5";
+
+          const titleEl = document.createElement("h2");
+          titleEl.className = "font-serif text-[13px] font-semibold leading-snug text-ink sm:text-sm";
+          titleEl.textContent = item.title;
+
+          const descEl = document.createElement("p");
+          descEl.className = "mt-1 text-[11px] leading-relaxed text-ink/75";
+          descEl.textContent = item.description;
+
+          backBody.appendChild(titleEl);
+          backBody.appendChild(descEl);
+
+          const backFooter = document.createElement("div");
+          backFooter.className = "text-[10px] font-medium text-ink/45";
+          backFooter.textContent = item.weekday;
+
+          back.appendChild(backTop);
+          back.appendChild(backBody);
+          back.appendChild(backFooter);
+        }
+
+        inner.appendChild(front);
+        inner.appendChild(back);
+        button.appendChild(inner);
+        wrapper.appendChild(button);
+
+        // Klick-Logik: Nur freigeschaltete Tage lassen sich öffnen
+        button.addEventListener("click", () => {
+          if (!isDoorUnlocked(item.day)) {
+            button.classList.remove("shake-locked");
+            void button.offsetWidth;
+            button.classList.add("shake-locked");
+            showFeedback(
+              `Geduld, liebe Michelle ✨ Dieses Türchen öffnet sich erst am ${item.day}. Dezember 2026!`,
+              "locked"
+            );
+            return;
+          }
+
+          if (!openedDays.has(item.day)) {
+            openedDays.add(item.day);
+            saveOpenedDays(openedDays);
+            button.classList.add("is-open");
+            button.setAttribute("aria-expanded", "true");
+            button.setAttribute("aria-label", `Türchen ${item.day} geöffnet: ${item.title}`);
+            updateHeaderStatus();
+            showFeedback(`Türchen ${item.day} für Michelle: ${item.title} ${item.emoji}`, "unlocked");
+          } else {
+            showFeedback(`Türchen ${item.day}: ${item.title} ${item.emoji}`, "unlocked");
+          }
+        });
+
+        return wrapper;
+      }
+
+      /**
+       * Rendert alle 24 Türchen in das Raster.
+       */
+      function renderCalendar() {
+        if (!gridEl) return;
+        try {
+          gridEl.innerHTML = "";
+          const fragment = document.createDocumentFragment();
+          for (const item of ADVENT_DOORS) {
+            fragment.appendChild(createDoorElement(item));
+          }
+          gridEl.appendChild(fragment);
+          updateHeaderStatus();
+        } catch (err) {
+          console.error("Fehler beim Laden des Adventskalenders:", err);
+          gridEl.innerHTML =
+            '<div class="col-span-full rounded-2xl border border-terracotta/30 bg-white p-6 text-center text-sm text-ink">Der Adventskalender konnte gerade nicht angezeigt werden.</div>';
+        }
+      }
+
+      renderCalendar();
+    })();
+  </script>
+</body>
+</html>
